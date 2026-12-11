@@ -19,11 +19,12 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
           sudo apt-get update
-          sudo apt-get install -y xz-utils e2fsprogs
+          sudo apt-get install -y xz-utils e2fsprogs curl
 
       - name: Pixel Experience 13 Slim İmajını İndir ve Ayıkla
         run: |
-          wget -O pe13.img.xz "${{ github.event.inputs.pe13_url }}"
+          curl -L -o pe13.img.xz "${{ github.event.inputs.pe13_url }}"
+          ls -lh pe13.img.xz
           xz -d pe13.img.xz
           mv pe13.img system.img
 
