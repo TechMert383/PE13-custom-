@@ -19,7 +19,7 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
           sudo apt-get update
-          sudo apt-get install -y xz-utils e2fsprogs curl
+          sudo apt-get install -y xz-utils e2fsprogs curl zip
 
       - name: Pixel Experience 13 Slim İmajını İndir ve Ayıkla
         run: |
@@ -57,15 +57,15 @@ jobs:
           echo "ro.surface_flinger.use_content_detection_for_refresh_rate=true" | sudo tee -a mnt_gsi/system/build.prop
           echo "debug.sf.latch_unsignaled=1" | sudo tee -a mnt_gsi/system/build.prop
 
-      - name: İmajı Kapat, Küçült ve Sıkıştır
+      - name: İmajı Kapat, Küçült ve ZIP Olarak Paketle
         run: |
           sudo umount mnt_gsi
           e2fsck -f -y system.img || true
           resize2fs -M system.img
-          xz -6 -T0 system.img
+          zip -6 Custom-PE13-Slim-A03s.zip system.img
 
-      - name: Özel PE13 GSI Dosyasını Yükle
+      - name: Özel PE13 GSI ZIP Dosyasını Yükle
         uses: actions/upload-artifact@v4
         with:
-          name: Custom-PE13-Slim-Debloated-A03s
-          path: system.img.xz
+          name: Custom-PE13-Slim-A03s-ZIP
+          path: Custom-PE13-Slim-A03s.zip
