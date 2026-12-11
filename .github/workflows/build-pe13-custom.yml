@@ -1,0 +1,70 @@
+name: Build Custom Pixel Experience 13 GSI
+
+on:
+  workflow_dispatch:
+    inputs:
+      pe13_url:
+        description: 'Pixel Experience 13 Slim GSI İndirme Linki'
+        required: true
+        default: 'https://github.com'
+
+jobs:
+  build-custom-pe13:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu Çek
+        uses: actions/checkout@v4
+
+      - name: Gereksiz Araçları Temizle ve Paketleri Kur
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y xz-utils e2fsprogs
+
+      - name: Pixel Experience 13 Slim İmajını İndir ve Ayıkla
+        run: |
+          wget -O pe13.img.xz "${{ github.event.inputs.pe13_url }}"
+          xz -d pe13.img.xz
+          mv pe13.img system.img
+
+      - name: İmajı Genişlet ve Bağla (Mount)
+        run: |
+          e2fsck -f -y system.img || true
+          resize2fs system.img 3500M
+          mkdir -p mnt_gsi
+          sudo mount -o loop,rw system.img mnt_gsi
+
+      - name: İstenmeyen Google Uygulamalarını Temizle (Debloat)
+        run: |
+          sudo rm -rf mnt_gsi/system/product/app/Chrome*
+          sudo rm -rf mnt_gsi/system/product/app/Gmail*
+          sudo rm -rf mnt_gsi/system/product/app/Maps*
+          sudo rm -rf mnt_gsi/system/product/app/YouTube*
+          sudo rm -rf mnt_gsi/system/product/app/Photos*
+          sudo rm -rf mnt_gsi/system/product/app/Drive*
+          sudo rm -rf mnt_gsi/system/product/app/Duo*
+          sudo rm -rf mnt_gsi/system/product/app/Meet*
+          sudo rm -rf mnt_gsi/system/product/app/Music2*
+          sudo rm -rf mnt_gsi/system/product/app/Videos*
+          sudo rm -rf mnt_gsi/system/product/priv-app/Velvet*
+
+      - name: Galaxy A03s Akıcılık Ayarları (build.prop)
+        run: |
+          echo "" | sudo tee -a mnt_gsi/system/build.prop
+          echo "# Galaxy A03s Hız ve Akıcılık Ayarları" | sudo tee -a mnt_gsi/system/build.prop
+          echo "windowsmgr.max_events_per_sec=150" | sudo tee -a mnt_gsi/system/build.prop
+          echo "ro.surface_flinger.use_content_detection_for_refresh_rate=true" | sudo tee -a mnt_gsi/system/build.prop
+          echo "debug.sf.latch_unsignaled=1" | sudo tee -a mnt_gsi/system/build.prop
+
+      - name: İmajı Kapat, Küçült ve Sıkıştır
+        run: |
+          sudo umount mnt_gsi
+          e2fsck -f -y system.img || true
+          resize2fs -M system.img
+          xz -6 -T0 system.img
+
+      - name: Özel PE13 GSI Dosyasını Yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Custom-PE13-Slim-Debloated-A03s
+          path: system.img.xz
